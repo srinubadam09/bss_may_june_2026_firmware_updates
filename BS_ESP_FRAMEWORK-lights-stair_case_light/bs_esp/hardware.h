@@ -1,0 +1,22 @@
+#ifndef HARDWARE_H
+#define HARDWARE_H
+
+#define DEBUG_ENABLE 0
+
+#define HOSTNAME "BS-STAIR-CASE-LIGHT"
+#define ENTITY_TYPE "light"
+#define MQTT_DEVICE_AS "staircase"
+
+#define DEVICE_ID_GET_HTTP_LINK "bsp/getBSPId"
+#define DEVICE_ID_GET_HTTP_DATA "&plugId=Test1&bspType=VIRTUAL"
+
+#define SERIAL_BAUDRATE 115200
+#define INITIAL_DELAY 0
+
+#define STAIRCASE_CH1_PIN 4
+#define STAIRCASE_CH2_PIN 5
+#define STAIRCASE_CH3_PIN 12
+#define STAIRCASE_CH4_PIN 13
+#define STAIRCASE_PWM_INVERTED 1
+
+#endif

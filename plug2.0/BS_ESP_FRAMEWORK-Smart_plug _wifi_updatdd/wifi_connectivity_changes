@@ -1,0 +1,41 @@
+# WiFi Connectivity Refactoring
+
+This document outlines the recent changes made to the firmware to improve WiFi stability. The core objective of this refactoring was to remove redundant, manual WiFi connection management code and delegate all WiFi connectivity responsibilities to the **JustWifi** library.
+
+## Files Modified
+
+1. `bs_esp/web.ino`
+2. `bs_esp/all.h`
+
+---
+
+## Detailed Changes
+
+### 1. Removal of Hardcoded RSSI Limits and Custom Connect Logic
+* **Location**: `bs_esp/web.ino`
+* **Change**: Deleted the `connectWiFi5s()` function.
+* **Reasoning**: This function implemented a custom, 5-second non-blocking connection attempt loop. It also contained a hardcoded signal strength check (`if (WiFi.status() == WL_CONNECTED && WiFi.RSSI() > -75)`) that prevented the device from maintaining a connection if the signal dropped below -75dBm, even if the connection was still technically viable. JustWifi now handles the asynchronous connection attempts.
+
+### 2. Removal of Conflicting Reconnect Logic
+* **Location**: `bs_esp/web.ino`
+* **Change**: Deleted `setupWiFiStability()` and the call to it within `webServerSetup()`.
+* **Reasoning**: This function manually configured `WiFi.persistent(false)`, `WiFi.setAutoReconnect(true)`, and `WiFi.setSleepMode(WIFI_NONE_SLEEP)`. It also registered an event handler to track disconnections. The JustWifi library establishes these settings based on its own stable defaults, and manual overrides can cause conflicts or unexpected behaviors.
+
+### 3. Removal of Instant Disconnect Handler
+* **Location**: `bs_esp/web.ino`
+* **Change**: Deleted the `onWiFiStationModeDisconnected()` function.
+* **Reasoning**: This function attempted to force a `WiFi.reconnect()` with 0ms latency immediately upon detecting beacon timeouts or auth expirations. This aggressive reconnect logic often conflicts with JustWifi's internal backoff algorithms and state machine, leading to connection loops or watchdog resets.
+
+### 4. Cleanup of Redundant State Variables
+* **Location**: `bs_esp/web.ino` and `bs_esp/all.h`
+* **Change**: Removed all global variables associated with the removed functions:
+  - `wifiFailCount`
+  - `wifiEventHandlerRegistered`
+  - `wifiConnecting` (Also removed from `all.h` extern declarations)
+  - `wifiGood`
+  - `wifiGoodSince`
+* **Reasoning**: With the manual connection management removed, these variables were no longer necessary for tracking state. JustWifi manages the internal connection state.
+
+## Conclusion
+
+By stripping out the legacy manual connection handling, the firmware now relies entirely on the robust state machine provided by the JustWifi library. This eliminates race conditions between custom reconnect timers and the library's timers, ensuring maximum stability and preventing unnecessary disconnects due to rigid RSSI limits.

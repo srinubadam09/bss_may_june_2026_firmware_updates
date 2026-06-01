@@ -1,0 +1,60 @@
+#ifndef BS_STAIRCASE_DEFAULT_H
+#define BS_STAIRCASE_DEFAULT_H
+
+#ifndef DEBUG_ENABLE
+#define DEBUG_ENABLE 0
+#endif
+
+#ifndef SERIAL_BAUDRATE
+#define SERIAL_BAUDRATE 115200
+#endif
+
+#ifndef INITIAL_DELAY
+#define INITIAL_DELAY 0
+#endif
+
+#ifndef NUM_CHANNELS
+#define NUM_CHANNELS 4
+#endif
+
+#ifndef PWM_RES
+#define PWM_RES 255
+#endif
+
+#ifndef PWM_FREQ
+#define PWM_FREQ 1000
+#endif
+
+#ifndef PWM_INVERTED
+#define PWM_INVERTED true
+#endif
+
+#ifndef FADE_INTERVAL
+#define FADE_INTERVAL 5UL
+#endif
+
+#ifndef STATUS_INTERVAL
+#define STATUS_INTERVAL 1000UL
+#endif
+
+#ifndef EEPROM_SIZE
+#define EEPROM_SIZE 512
+#endif
+
+#ifndef WIFI_RECONNECT_INTERVAL
+#define WIFI_RECONNECT_INTERVAL 5000UL
+#endif
+
+#ifndef MQTT_RECONNECT_INTERVAL
+#define MQTT_RECONNECT_INTERVAL 2000UL
+#endif
+
+#ifndef HTTP_CONF_RETRY_GAP
+#define HTTP_CONF_RETRY_GAP 12000UL
+#endif
+
+#ifndef WIFI_TEST_TIMEOUT
+#define WIFI_TEST_TIMEOUT 30000UL
+#endif
+
+#endif

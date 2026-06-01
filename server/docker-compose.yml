@@ -1,0 +1,39 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  backend:
+    image: node:20-alpine
+    working_dir: /app/backend
+    command: sh -c "npm install && npm start"
+    environment:
+      PORT: 4000
+      JWT_SECRET: change-me-in-production
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: admin
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_TOPICS: home/#,devices/#,sensors/#
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/app/backend
+    depends_on:
+      - mosquitto
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app/frontend
+    command: sh -c "npm install && npm run dev"
+    environment:
+      VITE_API_URL: http://localhost:4000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app/frontend
+    depends_on:
+      - backend

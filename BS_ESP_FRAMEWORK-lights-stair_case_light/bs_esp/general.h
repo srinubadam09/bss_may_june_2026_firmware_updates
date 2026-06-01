@@ -1,0 +1,62 @@
+#ifndef GENERAL_H
+#define GENERAL_H
+
+#include <Arduino.h>
+#include "hardware.h"
+
+#define DEBUG_PORT Serial
+
+#if DEBUG_ENABLE
+#define DEBUG_PRINT(...) DEBUG_PORT.printf(__VA_ARGS__)
+#else
+#define DEBUG_PRINT(...)
+#endif
+
+#define MQTT_SERVER "35.154.62.193"
+#define MQTT_PORT 1883
+#define MQTT_EVENT_MESSAGE 1
+#define MQTT_EVENT_CONNECT 2
+#define MQTT_RECONNECT_MAX_ATTEMPTS 10
+
+#define EEPROM_DATA_OFFSET 11
+#define EEPROM_SIZE 4096
+#define UPTIME_OVERFLOW 4294967295UL
+
+#define SETTING_CONFIG_MODE "confg"
+#define SETTING_DEVICE_ID "device_id"
+#define SETTING_WIFI_SSID "ssid0"
+#define SETTING_WIFI_PASS "pass0"
+
+#define AUTO_SAVE 0
+
+#ifndef WIFI_RECONNECT_INTERVAL
+#define WIFI_RECONNECT_INTERVAL 30000
+#endif
+
+#define WIFI_CONNECT_TIMEOUT 30000
+#define GRATUITIOUS_ARP_DELAY 20000
+#define ADMIN_PASS "coral@bharat231"
+
+#ifndef WIFI_OUTPUT_POWER
+#define WIFI_OUTPUT_POWER 20
+#endif
+
+#ifndef WIFI_SCAN_NETWORKS
+#define WIFI_SCAN_NETWORKS 0
+#endif
+
+#ifndef WIFI_MAX_NETWORKS
+#define WIFI_MAX_NETWORKS 1
+#endif
+
+#define WIFI_RSSI_1M -30
+#define WIFI_PROPAGATION_CONST 4
+
+#define HTTP_CONF_SUPPORT 1
+#define HTTP_CONF_RETRY_GAP 12000
+#define UPDATE_CHECK_INTERVAL 180000
+
+#define DEVICE_ID() getSetting(SETTING_DEVICE_ID, "")
+#define IDENTIFIER() getSetting(SETTING_DEVICE_ID, HOSTNAME)
+
+#endif

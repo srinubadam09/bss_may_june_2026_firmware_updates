@@ -1,0 +1,6 @@
+#ifndef BS_STAIRCASE_VERSION_H
+#define BS_STAIRCASE_VERSION_H
+
+#define FW_VERSION "1.0.0"
+
+#endif

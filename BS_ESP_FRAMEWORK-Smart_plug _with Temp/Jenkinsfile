@@ -1,0 +1,129 @@
+pipeline {
+  agent any
+  options { timestamps(); timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds() }
+
+  environment {
+    // Use ONLY the pre-created venv (no installs)
+    PIO_VENV   = '/var/lib/jenkins/tools/pio-venv'
+    PATH       = "${PIO_VENV}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+    S3_BUCKET  = 'bshome'
+    AWS_REGION = 'ap-south-1'
+  }
+
+  stages {
+    stage('Checkout (Multibranch)') {
+      steps { checkout scm }
+    }
+
+    stage('Guard: PlatformIO venv present') {
+      steps {
+        sh '''
+          set -e
+          if [ ! -x "$PIO_VENV/bin/pio" ]; then
+            echo "[ERROR] PlatformIO venv not found at $PIO_VENV"
+            echo "Create once as jenkins user:"
+            echo "  python3 -m venv $PIO_VENV && \\"
+            echo "  $PIO_VENV/bin/pip install -U pip wheel && \\"
+            echo "  $PIO_VENV/bin/pip install 'platformio==6.1.18'"
+            exit 1
+          fi
+        '''
+      }
+    }
+
+    stage('Resolve Branch / Parse Commit Message') {
+      steps {
+        script {
+          def branch = env.BRANCH_NAME ?: sh(script:'git rev-parse --abbrev-ref HEAD', returnStdout:true).trim()
+          env.CURRENT_BRANCH = branch
+          echo "Branch: ${branch}"
+
+          def msg = sh(script: "git log -1 --pretty=%B", returnStdout: true).trim()
+          echo "Commit Message: ${msg}"
+
+          // Correct regex (single backslashes)
+          def ver = (msg =~ /version:\s*([0-9.]+)/)
+          def fw  = (msg =~ /firmware:\s*([\w_-]+)/)
+          def bt = (msg =~ /buildType:\s*([\w_-]+)/)
+          if (!ver || !fw || !bt) {
+            error "❌ Commit message must contain 'version:X.X.X' and 'firmware:<env>' and 'buildType:bsp' (e.g., version:1.2.3,firmware:bss_smart_plug,buildType:bsp)"
+          }
+          env.FIRMWARE_VERSION = ver[0][1]
+          env.FIRMWARE_TYPE    = fw[0][1]
+          env.BUILD_TYPE = bt[0][1]
+
+          // Only publish from bsp-prod; others build-only
+          env.PUBLISH_MODE = (branch == 'no_wifi/captive_portal') ? 'prod' : 'skip'
+          echo "✅ Version=${env.FIRMWARE_VERSION}, Firmware=${env.FIRMWARE_TYPE}, Mode=${env.PUBLISH_MODE}, BuildType=${env.BUILD_TYPE}"
+        }
+      }
+    }
+
+    stage('Verify Tools (no installs)') {
+      steps {
+        sh '''
+          set -e
+          echo "[INFO] pio path: $(command -v pio)"
+          case "$(command -v pio)" in
+            "$PIO_VENV/bin/"*) : ;;
+            *) echo "[ERROR] pio is NOT from venv ($PIO_VENV). Aborting."; exit 2 ;;
+          esac
+          pio --version
+          aws --version
+          git --version
+        '''
+      }
+    }
+
+    stage('Build Firmware') {
+      steps {
+        sh '''
+          set -e
+          echo "[INFO] Building env: $FIRMWARE_TYPE"
+          pio run -e "$FIRMWARE_TYPE"
+
+          SRC_BIN=".pio/build/$FIRMWARE_TYPE/firmware.bin"
+          DST_BIN=".pio/build/$FIRMWARE_TYPE/firmware_${FIRMWARE_TYPE}_${FIRMWARE_VERSION}.bin"
+          [ -f "$SRC_BIN" ] || { echo "[ERROR] Expected $SRC_BIN not found"; exit 1; }
+          cp "$SRC_BIN" "$DST_BIN"
+          ls -lh ".pio/build/$FIRMWARE_TYPE/" || true
+        '''
+      }
+    }
+
+    stage('Verify AWS Auth') {
+      when { expression { env.PUBLISH_MODE == 'prod' } }
+      steps { sh 'aws sts get-caller-identity' }
+    }
+
+    stage('Upload to S3') {
+      when { expression { env.PUBLISH_MODE == 'prod' } }
+      steps {
+        sh '''
+          set -e
+          S3_PATH="${BUILD_TYPE}/${FIRMWARE_VERSION}/firmware_${BUILD_TYPE}_${FIRMWARE_VERSION}.bin"
+          echo "[INFO] Uploading: .pio/build/$FIRMWARE_TYPE/firmware_${FIRMWARE_TYPE}_${FIRMWARE_VERSION}.bin -> s3://$S3_BUCKET/$S3_PATH"
+          aws s3 cp ".pio/build/$FIRMWARE_TYPE/firmware_${FIRMWARE_TYPE}_${FIRMWARE_VERSION}.bin" "s3://$S3_BUCKET/$S3_PATH" --acl public-read
+          echo "[INFO] Public URL: https://$S3_BUCKET.s3.${AWS_REGION}.amazonaws.com/$S3_PATH"
+        '''
+      }
+    }
+
+    // Enable later when your API is ready
+    stage('Notify bspFirmwareBuilds API') {
+      steps {
+        sh '''
+          DOWNLOAD_URL="https://$S3_BUCKET.s3.${AWS_REGION}.amazonaws.com/$BUILD_TYPE/$FIRMWARE_VERSION/firmware_${BUILD_TYPE}_${FIRMWARE_VERSION}.bin"
+          curl --location 'https://receiver.bharatsmr.com/api/bsh/firmwareBuilds' \
+               --header "Content-Type: application/json" \
+               --data '{"firmwareType":"'"$BUILD_TYPE"'","version":'"$FIRMWARE_VERSION"',"downloadUrl":"'"$DOWNLOAD_URL"'","status":"ACTIVE"}'
+        '''
+      }
+    }
+  }
+
+  post {
+    success { echo '✅ Firmware build & upload completed.' }
+    failure { echo '❌ Build failed. Check stage logs.' }
+  }
+}

@@ -1,0 +1,25 @@
+#ifndef BS_STAIRCASE_GENERAL_H
+#define BS_STAIRCASE_GENERAL_H
+
+#define DEBUG_PORT Serial
+
+#if DEBUG_ENABLE
+#define DEBUG_PRINT(...) DEBUG_PORT.printf(__VA_ARGS__)
+#else
+#define DEBUG_PRINT(...)
+#endif
+
+#define MQTT_CLIENT_ID_SIZE 64
+#define MQTT_TOPIC_SIZE 128
+#define MQTT_DEBUG_PAYLOAD_SIZE 128
+#define MQTT_STATUS_PAYLOAD_SIZE 256
+#define MQTT_MESSAGE_BUFFER_SIZE 257
+
+#define SETTING_DEVICE_ID "device_id"
+#define SETTING_WIFI_SSID "ssid1"
+#define SETTING_WIFI_PASS "pass1"
+#define SETTING_CONFIG_FETCH "confst"
+#define SETTING_FACTORY_MODE "fm"
+#define SETTINGS_ENABLE_ELEGANT_OTA "eota"
+
+#endif
